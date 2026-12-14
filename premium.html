@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ahmar Siddiqui</title>
+<meta name="description" content="Ahmar Siddiqui works in analytics and AI automation at BCG, founded a last-mile delivery business in Mumbai, and writes the WhyWednesday newsletter.">
+<meta property="og:title" content="Ahmar Siddiqui">
+<meta property="og:description" content="I find what’s slowing a business down. Then I build the fix.">
+<meta property="og:type" content="website">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    color-scheme: light;
+    --page: #FBFBFD;
+    --tile: #F5F5F7;
+    --ink: #1D1D1F;
+    --soft: #6E6E73;
+    --hairline: #D2D2D7;
+    --link: #0066CC;
+    --pill: #1D1D1F;
+    --on-pill: #FFFFFF;
+    --band: #000000;
+    --band-ink: #F5F5F7;
+    --band-soft: #A1A1A6;
+    --band-line: rgba(255, 255, 255, 0.2);
+    --nav: rgba(251, 251, 253, 0.8);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #000000; --tile: #1D1D1F; --ink: #F5F5F7; --soft: #A1A1A6; --hairline: #424245;
+      --link: #2997FF; --pill: #F5F5F7; --on-pill: #000000;
+      --band: #161617; --band-ink: #F5F5F7; --band-soft: #A1A1A6; --band-line: rgba(255, 255, 255, 0.2);
+      --nav: rgba(0, 0, 0, 0.75);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #000000; --tile: #1D1D1F; --ink: #F5F5F7; --soft: #A1A1A6; --hairline: #424245;
+    --link: #2997FF; --pill: #F5F5F7; --on-pill: #000000;
+    --band: #161617; --band-ink: #F5F5F7; --band-soft: #A1A1A6; --band-line: rgba(255, 255, 255, 0.2);
+    --nav: rgba(0, 0, 0, 0.75);
+  }
+
+  *, *::before, *::after { box-sizing: inherit; }
+  html { scroll-behavior: smooth; scroll-padding-top: 4rem; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 6px; }
+  .inner { max-width: 61.25rem; margin: 0 auto; padding: 0 1.375rem; }
+
+  /* Navigation */
+  .nav {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+    background: var(--nav);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .nav .inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3rem; }
+  .nav .brand { color: var(--ink); font-weight: 600; font-size: 1rem; }
+  .nav nav { display: flex; gap: 1.5rem; font-size: 0.85rem; }
+  .nav nav a { color: var(--soft); }
+  .nav nav a:hover { color: var(--ink); text-decoration: none; }
+  .nav nav a.speak { padding: 0.3rem 0.85rem; border-radius: 999px; background: var(--pill); color: var(--on-pill); font-weight: 500; }
+  .nav nav a.speak:hover { color: var(--on-pill); opacity: 0.88; }
+
+  /* Hero */
+  .hero { padding-block: 6.5rem 5rem; text-align: center; }
+  .hero h1 {
+    margin: 0 auto 1.4rem; max-width: 15ch;
+    font-size: clamp(2.75rem, 8vw, 5.5rem); font-weight: 700; line-height: 1.04; letter-spacing: -0.035em;
+  }
+  .hero .sub { margin: 0 auto 2.2rem; max-width: 36rem; font-size: clamp(1.15rem, 2.2vw, 1.45rem); line-height: 1.35; color: var(--soft); }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem 1.75rem; }
+  .pill {
+    display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.4rem;
+    border-radius: 999px; background: var(--pill); color: var(--on-pill); font-weight: 500;
+  }
+  .pill:hover { text-decoration: none; opacity: 0.88; }
+  .pill.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .direct { margin: 1.5rem auto 0; max-width: 34rem; color: var(--soft); font-size: 0.95rem; }
+  .copy { padding: 0; border: 0; background: none; color: var(--link); font: inherit; cursor: pointer; }
+  .copy:hover { text-decoration: underline; }
+  .copy:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 6px; }
+  .hero h1, .hero .sub, .hero .cta { animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .hero .sub { animation-delay: 0.12s; }
+  .hero .cta { animation-delay: 0.24s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+  /* Section headings */
+  .block { padding-block: 5.5rem 0; }
+  h2 { margin: 0 0 0.6rem; font-size: clamp(2rem, 4.6vw, 3rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; }
+  .lede { margin: 0 0 2.5rem; max-width: 34rem; font-size: 1.2rem; line-height: 1.4; color: var(--soft); }
+
+  /* Highlights grid */
+  .grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.875rem; }
+  .tile { grid-column: span 2; padding: 2rem; border-radius: 1.75rem; background: var(--tile); }
+  .tile.wide { grid-column: span 4; }
+  .tile.full { grid-column: span 6; }
+  .tile .big { display: block; margin-bottom: 0.5rem; font-size: clamp(2.75rem, 5.4vw, 4rem); font-weight: 700; line-height: 1; letter-spacing: -0.04em; }
+  .tile h3 { margin: 0 0 0.6rem; font-size: clamp(1.45rem, 2.6vw, 1.9rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.025em; }
+  .tile p { margin: 0; color: var(--soft); }
+  .tile p + p { margin-top: 0.7rem; }
+  .tile .from { display: block; margin-top: 1.2rem; font-size: 0.9rem; color: var(--ink); font-weight: 500; }
+
+  /* Dark band: the business */
+  .band { margin-top: 5.5rem; padding: 6rem 0; background: var(--band); color: var(--band-ink); }
+  .band h2 { max-width: 16ch; }
+  .band .lede { color: var(--band-soft); }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 3rem 0; border-top: 1px solid var(--band-line); border-bottom: 1px solid var(--band-line); }
+  .stats div { padding: 1.75rem 1rem 1.75rem 0; }
+  .stats div + div { padding-left: 1.5rem; border-left: 1px solid var(--band-line); }
+  .stats b { display: block; font-size: clamp(2rem, 4.4vw, 3.25rem); font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+  .stats span { display: block; margin-top: 0.55rem; font-size: 0.95rem; color: var(--band-soft); }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem 3.5rem; }
+  .two h3 { margin: 0 0 0.5rem; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.02em; }
+  .two p { margin: 0; color: var(--band-soft); }
+
+  /* Experience */
+  .row { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2rem; padding: 2rem 0; border-top: 1px solid var(--hairline); }
+  .row:last-child { border-bottom: 1px solid var(--hairline); }
+  .row h3 { margin: 0 0 0.25rem; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+  .row .meta { margin: 0; color: var(--soft); font-size: 0.95rem; }
+  .row ul { margin: 0; padding-left: 1.1rem; }
+  .row li { margin: 0 0 0.5rem; }
+  .row li:last-child { margin-bottom: 0; }
+
+  /* Credentials */
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li { padding: 0.9rem 0; border-top: 1px solid var(--hairline); }
+  .list li:first-child { border-top: 0; padding-top: 0; }
+  .list strong { font-weight: 600; }
+  .list small { display: block; margin-top: 0.1rem; font-size: 0.92rem; color: var(--soft); }
+  .more { margin: 2rem 0 0; }
+  .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 3.5rem; }
+
+  /* Contact */
+  .contact { padding-block: 7rem 6rem; text-align: center; }
+  .contact h2 { margin: 0 auto 1rem; max-width: 18ch; }
+  .contact .lede { margin: 0 auto 2.2rem; }
+  footer { padding: 1.25rem 0 2.5rem; border-top: 1px solid var(--hairline); color: var(--soft); font-size: 0.82rem; }
+
+  @media (max-width: 52rem) {
+    .nav nav { gap: 1rem; }
+    .hero { padding-block: 4.5rem 3.5rem; }
+    .tile, .tile.wide, .tile.full { grid-column: span 6; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stats div:nth-child(3) { padding-left: 0; border-left: 0; }
+    .stats div:nth-child(n+3) { border-top: 1px solid var(--band-line); }
+    .two, .cols { grid-template-columns: minmax(0, 1fr); }
+    .row { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+    .band { padding: 4.5rem 0; }
+  }
+  @media (max-width: 30rem) {
+    .nav nav a:not(.speak):nth-child(n+2) { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .hero h1, .hero .sub, .hero .cta { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="inner">
+    <a class="brand" href="#top">Ahmar Siddiqui</a>
+    <nav aria-label="Sections">
+      <a href="#work">Work</a>
+      <a href="#experience">Experience</a>
+      <a href="#writing">Writing</a>
+      <a class="speak" href="#contact">Let’s speak</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="inner hero">
+    <h1>I find what’s slowing a business down. Then I build the fix.</h1>
+    <p class="sub">Analytics and AI automation at BCG. Founder of a last-mile delivery business. Writer of WhyWednesday.</p>
+    <div class="cta">
+      <a class="pill" href="#contact">Let’s speak</a>
+      <a href="https://www.linkedin.com/in/mdahmar/" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://mdahmar.substack.com/" target="_blank" rel="noopener">WhyWednesday</a>
+    </div>
+  </div>
+
+  <section class="inner block" id="work">
+    <h2>Work that changed something.</h2>
+    <p class="lede">Each of these began with a question about why something was slow, costly or missing.</p>
+    <div class="grid">
+      <div class="tile wide">
+        <h3>A repetitive task that used to take 3–4 hours now takes minutes.</h3>
+        <p>At BCG, the team rebuilt the same report by hand across Excel and PowerPoint, sitting after sitting, and the same data errors kept coming back. I replaced it with a model that refreshes itself the moment a number changes.</p>
+        <span class="from">Boston Consulting Group, 2026</span>
+      </div>
+      <div class="tile">
+        <span class="big">9.29</span>
+        <p>CGPA out of 10 in BMS Finance, in the top 5% of my batch, earned while running a business in my final year.</p>
+      </div>
+      <div class="tile">
+        <span class="big">14</span>
+        <p>listed companies modelled on my own, each with a three-statement forecast, a DCF valuation and a one-page profile.</p>
+      </div>
+      <div class="tile wide">
+        <h3>Why does the world’s largest milk producer import whey?</h3>
+        <p>That was the question behind my whey-protein study at CRISIL. India is rich in milk and still short of protein, so I traced where the gap comes from, sized what closing it is worth, and prioritized 25+ export markets into short, medium and long-term targets.</p>
+        <span class="from">CRISIL, 2025</span>
+      </div>
+      <div class="tile wide">
+        <h3>Where should the next ethanol plant be funded?</h3>
+        <p>A financial-services client that funds ethanol plants asked where the sector was heading. I built profitability models across 4+ plants and showed margins shifting from sugar-based to maize-based feedstock, with sustainable aviation fuel as the next opening. It was one of four sector studies I delivered in three months.</p>
+        <span class="from">CRISIL, 2025</span>
+      </div>
+      <div class="tile">
+        <span class="big">~5%</span>
+        <p>cost reduction I helped deliver at Microbial Solutions, planning raw-material purchases and daily-wage labour around real production needs with the CFO.</p>
+      </div>
+      <div class="tile">
+        <span class="big">₹8 lakh</span>
+        <p>raised in sponsorship for “Unicorn”, a two-day college fest I launched as Vice President of E-Cell, with 400–500 attendees.</p>
+      </div>
+      <div class="tile wide">
+        <h3>GenAI agents that answer from the team’s own playbook.</h3>
+        <p>Built on Copilot Studio, Claude and ChatGPT and grounded in the team’s procedures at BCG, they answer process questions and run analyses on demand, so nobody waits on the one colleague who knows. I’m now packaging more of this as Claude skills.</p>
+        <span class="from">Boston Consulting Group, 2026</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="business">
+    <div class="inner">
+      <h2>In my final year of college, I started a delivery business.</h2>
+      <p class="lede">I became a last-mile delivery partner to Shadowfax in Mumbai, hired my own riders, and ran it alongside my degree for ten months.</p>
+      <div class="stats">
+        <div><b>~100,000</b><span>parcels delivered in 10 months</span></div>
+        <div><b>8–9</b><span>riders hired and managed</span></div>
+        <div><b>20–25%</b><span>net margin, about 3 points above other vendors</span></div>
+        <div><b>Zero</b><span>missed rider payouts</span></div>
+      </div>
+      <div class="two">
+        <div>
+          <h3>I fixed how riders got paid.</h3>
+          <p>Riders were waiting 18–20 days for their money while paying for fuel themselves. I designed a rolling cycle that paid each rider on day 10, and funded the first cycle from my own pocket until inflows covered it.</p>
+        </div>
+        <div>
+          <h3>I fixed how they delivered.</h3>
+          <p>The hub averaged 61–63% successful deliveries. I drew a route map and a stop-priority list for my riders, and we delivered at 70% and above, which also earned performance incentives.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="inner block" id="experience">
+    <h2>Experience.</h2>
+    <p class="lede">Two years of work, during and after a finance degree.</p>
+
+    <div class="row">
+      <div>
+        <h3>Boston Consulting Group</h3>
+        <p class="meta">Trainee, analytics and AI automation</p>
+        <p class="meta">January 2026 to present, Mumbai</p>
+      </div>
+      <ul>
+        <li>Replaced a repetitive manual reporting process with a dynamic Excel model, cutting each run from 3–4 hours to minutes and removing recurring data errors.</li>
+        <li>Launched GenAI agents on Copilot Studio, Claude and ChatGPT, grounded in team procedures, as a self-serve desk for answers and analysis.</li>
+        <li>Validated data for a platform migration, automated recurring tasks with VBA macros and trackers, and now build Claude skills for the team.</li>
+      </ul>
+    </div>
+
+    <div class="row">
+      <div>
+        <h3>CRISIL</h3>
+        <p class="meta">Intern, sector research</p>
+        <p class="meta">October 2025 to January 2026, Mumbai</p>
+      </div>
+      <ul>
+        <li>Delivered four sector studies in three months: ethanol, whey protein, food exports and livestock.</li>
+        <li>Ethanol: built profitability models across 4+ plants for a client that funds the sector, and showed margins shifting from sugar-based to maize-based feedstock.</li>
+        <li>Whey protein: explained why a milk-rich country is still short of protein, and prioritized 25+ export markets by time horizon.</li>
+        <li>Food exports: screened 400+ products down to the 6 with the strongest export case.</li>
+      </ul>
+    </div>
+
+    <div class="row">
+      <div>
+        <h3>Microbial Solutions</h3>
+        <p class="meta">Research and finance intern</p>
+        <p class="meta">December 2024 to June 2025, Mumbai</p>
+      </div>
+      <ul>
+        <li>Worked with the CFO to plan raw-material purchases and daily-wage labour around real production needs, helping cut costs by about 5%.</li>
+        <li>Screened 20+ countries across Africa and Europe on tariffs, trade procedures and regulation, and shortlisted 6 for export entry, each with a breakeven model.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="inner block" id="writing">
+    <h2>Writing and independent work.</h2>
+    <p class="lede">I learn by taking things apart and writing down what I find.</p>
+    <div class="grid">
+      <div class="tile full">
+        <h3>WhyWednesday</h3>
+        <p>My weekly newsletter. Each issue takes one market story, trend or piece of finance news and explains the why behind it in plain English, so a reader with no finance background can follow it. A new post goes out every Wednesday.</p>
+        <span class="from"><a href="https://mdahmar.substack.com/" target="_blank" rel="noopener">Read it on Substack</a></span>
+      </div>
+      <div class="tile wide">
+        <h3>Equity research on Tata Motors and Zinka Logistics.</h3>
+        <p>Two full reports with sum-of-the-parts and comparable-company valuations. On Tata Motors, I argued that splitting passenger and commercial vehicles would unlock value after the stock fell about 42% from its peak. On Zinka Logistics, the company behind BlackBuck, I assessed its truck-fleet digitisation platform and projections.</p>
+        <span class="from"><a href="https://drive.google.com/file/d/1lLH5CIMAB-XDPttBwoM__x2k_aNHIGvE/view" target="_blank" rel="noopener">Read the Tata Motors report</a><br><a href="https://drive.google.com/file/d/1YK41nq6cbdYTVtXzJDPqsViONv6TgSTA/view" target="_blank" rel="noopener">Read the Zinka Logistics report</a></span>
+      </div>
+      <div class="tile">
+        <h3>Mojro Technologies</h3>
+        <p>An independent consulting project for a logistics-technology company: the market-entry case, a financial model, valuation scenarios and an investor deck.</p>
+        <span class="from"><a href="https://drive.google.com/file/d/1HC5DvEdqDCuJl1I_Few1g1P3XF4Tdcun/view" target="_blank" rel="noopener">View the pitch deck</a></span>
+      </div>
+      <div class="tile full">
+        <h3>Financial models of 14 listed companies.</h3>
+        <p>Each model starts from ten years of reported statements and builds a three-statement forecast, a discounted cash flow valuation with its cost of capital, and a one-page company profile. Some go further, such as an Altman Z-score on Eicher Motors.</p>
+        <p>The set covers Maruti Suzuki, Reliance Industries, HCL Technologies, HDFC Bank, Hero MotoCorp, TVS Motor and DMart, among others. I built them on my own, because college didn’t teach it.</p>
+        <span class="from"><a href="https://drive.google.com/drive/folders/1jF7sSwqobVY3_qX_yZXhit1KZax160j0" target="_blank" rel="noopener">Browse the models</a></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="inner block" id="credentials">
+    <h2>Education and programs.</h2>
+    <p class="lede">And the things I ran at college.</p>
+    <div class="cols">
+      <ul class="list">
+        <li><strong>BMS in Finance</strong><small>K.P.B. Hinduja College of Commerce, University of Mumbai, 2022 to 2025. CGPA 9.29, top 5%.</small></li>
+        <li><strong>McKinsey.org Forward Program</strong><small>McKinsey &amp; Company, 2026</small></li>
+        <li><strong>AI Fluency Ladder: Explorer, Practitioner and Multiplier</strong><small>BCG, 2026</small></li>
+        <li><strong>Climate and Sustainability job simulation</strong><small>BCG on Forage, 2026</small></li>
+        <li><strong>Investment Banking job simulation</strong><small>Bank of America on Forage, 2024</small></li>
+        <li><strong>Accounting Fundamentals, Excel Fundamentals and Financial Modeling</strong><small>Corporate Finance Institute and Etrainer box, 2024</small></li>
+      </ul>
+      <ul class="list">
+        <li><strong>Vice President, E-Cell</strong><small>Launched “Unicorn”, a two-day flagship fest with 400–500 attendees and 20+ student startups in a mini shark-tank.</small></li>
+        <li><strong>Head of Department, Tremor Fest</strong><small>Ran the departmental festival end to end.</small></li>
+        <li><strong>Treasurer, College Gymkhana</strong><small>Managed the budget for the annual sports day.</small></li>
+        <li><strong>Inter-college competitions</strong><small>Led college teams to podium finishes at Wilson, HR and Podar colleges.</small></li>
+      </ul>
+    </div>
+    <p class="more"><a href="https://drive.google.com/drive/folders/1qocx62-ns4Es0SiQjcB3ZLFSU2HQ5IEJ" target="_blank" rel="noopener">View my certificates</a></p>
+  </section>
+
+  <section class="inner contact" id="contact">
+    <h2>Let’s speak.</h2>
+    <p class="lede">Fifteen minutes is enough to tell whether I can help. I’m in Mumbai and open to strategy, consulting and founder’s office roles.</p>
+    <div class="cta">
+      <a class="pill" href="mailto:siddiquiahmar3@gmail.com?subject=15%20minutes%20with%20Ahmar&body=Hi%20Ahmar%2C%0A%0AI%20came%20across%20your%20portfolio%20and%20I%E2%80%99m%20interested%20in%20your%20profile.%20Let%E2%80%99s%20speak%20for%2015%20minutes%20to%20align%20on%20goals.%0A%0AA%20few%20times%20that%20work%20for%20me%3A%0A%0A">Block 15 minutes</a>
+      <a class="pill ghost" href="https://www.linkedin.com/in/mdahmar/" target="_blank" rel="noopener">Message me on LinkedIn</a>
+    </div>
+    <p class="direct">“Block 15 minutes” opens an email to me that’s already written. If your mail app doesn’t open, write to siddiquiahmar3@gmail.com. <button type="button" class="copy" data-copy="siddiquiahmar3@gmail.com">Copy my email</button></p>
+  </section>
+</main>
+
+<footer><div class="inner">Copyright © 2026 Ahmar Siddiqui. <a href="genz.html">Switch to the Gen Z view</a>.</div></footer>
+<script>
+  document.querySelectorAll("[data-copy]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var address = button.getAttribute("data-copy");
+      var done = function () { button.textContent = "Email copied"; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(address).then(done, function () { button.textContent = address; });
+      } else {
+        button.textContent = address;
+      }
+    });
+  });
+</script>
+</body>
+</html>

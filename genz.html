@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ahmar Siddiqui</title>
+<meta name="description" content="Ahmar Siddiqui works in analytics and AI automation at BCG, founded a last-mile delivery business in Mumbai, and writes the WhyWednesday newsletter.">
+<meta property="og:title" content="Ahmar Siddiqui">
+<meta property="og:description" content="I find what’s slow or broken, then I build the fix.">
+<meta property="og:type" content="website">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    color-scheme: light;
+    --paper: #FFFFFF;
+    --ink: #000000;
+    --edge: #000000;
+    --soft: #4A4A4A;
+    --lilac: #B7A4FF;
+    --lemon: #FFE14D;
+    --pink: #FF9CD2;
+    --mint: #7DF0BC;
+    --sky: #8AD4FF;
+    --display: "Bricolage Grotesque", "Arial Black", Arial, sans-serif;
+    --body: "DM Sans", "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { color-scheme: dark; --paper: #000000; --ink: #FFFFFF; --edge: #FFFFFF; --soft: #C9C9C9; }
+  }
+  :root[data-theme="dark"] { color-scheme: dark; --paper: #000000; --ink: #FFFFFF; --edge: #FFFFFF; --soft: #C9C9C9; }
+
+  *, *::before, *::after { box-sizing: inherit; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    overflow-x: hidden;
+  }
+  a { color: inherit; }
+  a:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+  .wrap { max-width: 70rem; margin: 0 auto; padding: 0 1.1rem; }
+
+  /* Shared pieces: every block has a thick edge and a hard shadow */
+  .box { border: 3px solid var(--edge); border-radius: 18px; box-shadow: 6px 6px 0 var(--edge); color: #000000; }
+  .lilac { background: var(--lilac); } .lemon { background: var(--lemon); } .pink { background: var(--pink); }
+  .mint { background: var(--mint); } .sky { background: var(--sky); }
+  .plain { background: var(--paper); color: var(--ink); }
+  .btn {
+    display: inline-flex; align-items: center; min-height: 3rem; padding: 0 1.3rem;
+    border: 3px solid var(--edge); border-radius: 999px; box-shadow: 4px 4px 0 var(--edge);
+    color: #000000; font-weight: 700; text-decoration: none;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  .btn:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--edge); }
+  .btn:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--edge); }
+  .btn.plain { color: var(--ink); }
+  h1, h2, h3 { font-family: var(--display); font-weight: 800; letter-spacing: -0.02em; }
+
+  /* Top */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 0; }
+  .top .name { font-family: var(--display); font-weight: 800; font-size: 1.3rem; text-decoration: none; }
+  .top .btn { min-height: 2.5rem; padding: 0 1rem; }
+
+  /* Hero */
+  .hero { padding: 2.5rem 0 3.5rem; }
+  .tags { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 0 0 1.75rem; padding: 0; list-style: none; }
+  .tags li { padding: 0.35rem 0.9rem; border: 3px solid var(--edge); border-radius: 999px; color: #000000; font-weight: 700; font-size: 0.95rem; }
+  .tags li:nth-child(1) { transform: rotate(-2deg); }
+  .tags li:nth-child(2) { transform: rotate(1.5deg); }
+  .tags li:nth-child(3) { transform: rotate(-1deg); }
+  .hero h1 { margin: 0 0 1.5rem; max-width: 13ch; font-size: clamp(3rem, 11vw, 7rem); line-height: 0.92; }
+  .hero p { margin: 0 0 2rem; max-width: 38rem; font-size: 1.25rem; color: var(--soft); }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.9rem; }
+
+  /* Ticker */
+  .ticker { overflow: hidden; border-top: 3px solid var(--edge); border-bottom: 3px solid var(--edge); background: var(--lemon); color: #000000; }
+  .ticker .track { display: flex; width: max-content; animation: slide 38s linear infinite; }
+  .ticker span { padding: 0.8rem 1.4rem; font-family: var(--display); font-weight: 800; font-size: 1.35rem; white-space: nowrap; }
+  .ticker span::after { content: "✦"; margin-left: 2.8rem; }
+  @keyframes slide { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* Sections */
+  section { padding: 4.5rem 0 0; }
+  h2 { margin: 0 0 0.4rem; font-size: clamp(2.2rem, 6vw, 3.75rem); line-height: 1; }
+  .lede { margin: 0 0 2rem; max-width: 36rem; font-size: 1.15rem; color: var(--soft); }
+
+  /* Receipts: cards that flip on tap to show the story behind the result */
+  .flips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+  .flip { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; perspective: 1200px; }
+  .flip:focus-visible { outline: 4px solid var(--ink); outline-offset: 5px; border-radius: 18px; }
+  .flip .card { display: grid; height: 100%; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .flip.is-flipped .card { transform: rotateY(180deg); }
+  .flip .face { grid-area: 1 / 1; display: flex; flex-direction: column; min-height: 16.5rem; padding: 1.5rem; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+  .flip .back { transform: rotateY(180deg); }
+  .flip .where { align-self: flex-start; margin-bottom: 1rem; padding: 0.2rem 0.75rem; border: 2px solid #000000; border-radius: 999px; background: #FFFFFF; font-weight: 700; font-size: 0.9rem; }
+  .flip .title { font-family: var(--display); font-weight: 800; font-size: clamp(1.7rem, 2.6vw, 2.15rem); line-height: 1.02; letter-spacing: -0.02em; }
+  .flip .txt { display: block; margin-bottom: 0.7rem; }
+  .flip .txt b { font-weight: 700; }
+  .flip .hint { margin-top: auto; padding-top: 1rem; font-weight: 700; font-size: 0.9rem; text-decoration: underline; text-underline-offset: 0.2em; }
+
+  /* Skills */
+  .skills { padding: 0.5rem 1.6rem; }
+  .skills div { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.5rem; padding: 1.1rem 0; border-top: 3px solid var(--edge); }
+  .skills div:first-child { border-top: 0; }
+  .skills h3 { margin: 0; font-size: 1.35rem; line-height: 1.15; }
+  .skills p { margin: 0; color: var(--soft); }
+
+  /* Jobs */
+  .jobs { display: grid; gap: 1.5rem; }
+  .job { padding: 1.6rem; }
+  .job .when { display: inline-block; margin-bottom: 0.8rem; padding: 0.2rem 0.75rem; color: #000000; border: 2px solid var(--edge); border-radius: 999px; font-weight: 700; font-size: 0.9rem; }
+  .job h3 { margin: 0; font-size: clamp(1.6rem, 3.6vw, 2.2rem); line-height: 1.05; }
+  .job .role { margin: 0.3rem 0 0.9rem; font-weight: 700; }
+  .job ul { margin: 0; padding-left: 1.2rem; }
+  .job li { margin: 0.35rem 0; }
+
+  /* Writing */
+  .writing { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+  .writing .box { padding: 1.6rem; }
+  .writing .lead { grid-column: span 3; }
+  .writing h3 { margin: 0 0 0.6rem; font-size: clamp(1.6rem, 3.6vw, 2.4rem); line-height: 1.05; }
+  .writing .lead h3 { font-size: clamp(2.2rem, 6vw, 3.75rem); }
+  .writing p { margin: 0 0 1rem; max-width: 40rem; }
+  .writing p:last-child { margin-bottom: 0; }
+  .writing a { font-weight: 700; }
+
+  /* Credentials */
+  .chips { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 0 0 2.5rem; padding: 0; list-style: none; }
+  .chips li { padding: 0.55rem 1rem; border: 3px solid var(--edge); border-radius: 14px; color: #000000; font-weight: 700; line-height: 1.25; }
+  .chips small { display: block; font-weight: 500; font-size: 0.85rem; }
+  .more { margin: -1rem 0 2.5rem; font-weight: 700; }
+  .ran { padding: 0.5rem 1.6rem; }
+  .ran li { padding: 1rem 0; border-top: 3px solid var(--edge); list-style: none; }
+  .ran li:first-child { border-top: 0; }
+  .ran ul { margin: 0; padding: 0; }
+  .ran strong { font-family: var(--display); font-size: 1.25rem; }
+  .ran span { display: block; color: var(--soft); }
+
+  /* Contact */
+  .contact { margin: 4.5rem 0 3rem; padding: 2.5rem 1.6rem; }
+  .contact h2 { max-width: 14ch; margin-bottom: 1rem; }
+  .contact p { margin: 0 0 1.75rem; max-width: 34rem; font-size: 1.15rem; }
+  .contact .direct { margin: 1.5rem 0 0; font-size: 1rem; }
+  .copy { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  .copy:focus-visible { outline: 4px solid #000000; outline-offset: 3px; }
+  footer { padding: 0 0 2.5rem; color: var(--soft); font-size: 0.9rem; }
+
+  @media (max-width: 52rem) {
+    .flips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .writing { grid-template-columns: minmax(0, 1fr); }
+    .writing .lead { grid-column: auto; }
+    .skills div { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
+  }
+  @media (max-width: 36rem) { .flips { grid-template-columns: minmax(0, 1fr); } }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .ticker .track { animation: none; flex-wrap: wrap; width: auto; }
+    .btn { transition: none; }
+    .flip .card { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <a class="name" href="#top">Ahmar Siddiqui</a>
+    <a class="btn lemon" href="#contact">Say hi</a>
+  </header>
+
+  <div class="hero" id="top">
+    <ul class="tags">
+      <li class="lilac">analytics and AI at BCG</li>
+      <li class="mint">ran my own delivery business</li>
+      <li class="pink">writes every Wednesday</li>
+    </ul>
+    <h1>I find what’s slow or broken, then I build the fix.</h1>
+    <p>Finance grad from Mumbai. I automated reporting at BCG, ran my own delivery business in college, and write a weekly newsletter on why markets do what they do.</p>
+    <div class="actions">
+      <a class="btn lemon" href="#contact">Let’s speak</a>
+      <a class="btn plain" href="https://www.linkedin.com/in/mdahmar/" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="btn pink" href="https://mdahmar.substack.com/" target="_blank" rel="noopener">Read WhyWednesday</a>
+    </div>
+  </div>
+</div>
+
+<div class="ticker" aria-label="Highlights">
+  <div class="track">
+    <span>BCG: 3–4 hours of work cut to minutes</span><span>CRISIL: 4 sector studies in 3 months</span><span>My own business: ~100,000 parcels delivered</span><span>₹8 lakh raised for a college fest</span><span>14 listed companies modelled</span><span>9.29 CGPA, top 5% of my batch</span><span>Zero missed rider payouts</span>
+    <span aria-hidden="true">BCG: 3–4 hours of work cut to minutes</span><span aria-hidden="true">CRISIL: 4 sector studies in 3 months</span><span aria-hidden="true">My own business: ~100,000 parcels delivered</span><span aria-hidden="true">₹8 lakh raised for a college fest</span><span aria-hidden="true">14 listed companies modelled</span><span aria-hidden="true">9.29 CGPA, top 5% of my batch</span><span aria-hidden="true">Zero missed rider payouts</span>
+  </div>
+</div>
+
+<main class="wrap">
+  <section id="work">
+    <h2>The receipts</h2>
+    <p class="lede">Anyone can say they’re a problem solver. Tap a card to see what happened when I tried.</p>
+    <div class="flips">
+      <button type="button" class="flip" aria-pressed="false">
+        <span class="card">
+          <span class="face front box lilac">
+            <span class="where">BCG</span>
+            <span class="title">3–4 hours of repetitive work, down to minutes</span>
+            <span class="hint">Tap to see how</span>
+          </span>
+          <span class="face back box lilac" aria-hidden="true">
+            <span class="txt"><b>The mess:</b> the team rebuilt the same report by hand across Excel and PowerPoint, sitting after sitting, and the same errors kept coming back.</span>
+            <span class="txt"><b>The fix:</b> a model that refreshes itself the moment a number changes, plus GenAI agents grounded in the team’s own procedures.</span>
+            <span class="hint">Tap to flip back</span>
+          </span>
+        </span>
+      </button>
+
+      <button type="button" class="flip" aria-pressed="false">
+        <span class="card">
+          <span class="face front box mint">
+            <span class="where">My delivery business</span>
+            <span class="title">Zero missed payouts in 10 months</span>
+            <span class="hint">Tap to see how</span>
+          </span>
+          <span class="face back box mint" aria-hidden="true">
+            <span class="txt"><b>The mess:</b> riders waited 18–20 days for pay while buying fuel out of their own pockets.</span>
+            <span class="txt"><b>The fix:</b> a rolling cycle that paid every rider on day 10. I funded the first cycle myself until inflows covered it.</span>
+            <span class="hint">Tap to flip back</span>
+          </span>
+        </span>
+      </button>
+
+      <button type="button" class="flip" aria-pressed="false">
+        <span class="card">
+          <span class="face front box sky">
+            <span class="where">My delivery business</span>
+            <span class="title">70%+ delivered, against a 61–63% average</span>
+            <span class="hint">Tap to see how</span>
+          </span>
+          <span class="face back box sky" aria-hidden="true">
+            <span class="txt"><b>The mess:</b> across the hub, successful deliveries were stuck in the low sixties, and incentives depended on that rate.</span>
+            <span class="txt"><b>The fix:</b> a route map and a stop-priority list for my 8–9 riders, so every run started with the right parcels.</span>
+            <span class="hint">Tap to flip back</span>
+          </span>
+        </span>
+      </button>
+
+      <button type="button" class="flip" aria-pressed="false">
+        <span class="card">
+          <span class="face front box pink">
+            <span class="where">CRISIL</span>
+            <span class="title">Ethanol margins are moving from sugar to maize</span>
+            <span class="hint">Tap to see how</span>
+          </span>
+          <span class="face back box pink" aria-hidden="true">
+            <span class="txt"><b>The ask:</b> a client that funds ethanol plants wanted to know where the sector was heading.</span>
+            <span class="txt"><b>The answer:</b> profitability models across 4+ plants, plus a view on sustainable aviation fuel as the next opening.</span>
+            <span class="hint">Tap to flip back</span>
+          </span>
+        </span>
+      </button>
+
+      <button type="button" class="flip" aria-pressed="false">
+        <span class="card">
+          <span class="face front box lemon">
+            <span class="where">CRISIL</span>
+            <span class="title">Why a milk-rich country still imports whey</span>
+            <span class="hint">Tap to see how</span>
+          </span>
+          <span class="face back box lemon" aria-hidden="true">
+            <span class="txt"><b>The puzzle:</b> India is the world’s largest milk producer, yet it’s short of protein and buys whey from abroad.</span>
+            <span class="txt"><b>The work:</b> traced where the gap comes from, sized what closing it is worth, and ranked 25+ export markets by time horizon.</span>
+            <span class="hint">Tap to flip back</span>
+          </span>
+        </span>
+      </button>
+
+      <button type="button" class="flip" aria-pressed="false">
+        <span class="card">
+          <span class="face front box lilac">
+            <span class="where">College</span>
+            <span class="title">₹8 lakh raised for a college fest</span>
+            <span class="hint">Tap to see how</span>
+          </span>
+          <span class="face back box lilac" aria-hidden="true">
+            <span class="txt"><b>The idea:</b> “Unicorn”, a two-day fest with a mini shark-tank for 20+ student startups, launched as Vice President of E-Cell.</span>
+            <span class="txt"><b>The result:</b> 400–500 attendees, paid for by ₹8 lakh in sponsorship and brand partnerships.</span>
+            <span class="hint">Tap to flip back</span>
+          </span>
+        </span>
+      </button>
+    </div>
+  </section>
+
+  <section id="skills">
+    <h2>What I’m good at</h2>
+    <p class="lede">Each one comes with proof.</p>
+    <div class="box plain skills">
+      <div><h3>Automation and GenAI</h3><p>Agents on Copilot Studio, Claude and ChatGPT, plus Excel models and VBA macros that a team uses every day.</p></div>
+      <div><h3>Strategy and market analysis</h3><p>Four sector studies at CRISIL, including ranking 25+ export markets and screening 400+ food products down to 6.</p></div>
+      <div><h3>Financial modelling</h3><p>14 listed companies modelled, each with a three-statement forecast, a DCF valuation and a one-page profile.</p></div>
+      <div><h3>Operations</h3><p>8–9 riders, ~340 parcels a day and a 20–25% net margin in a business I ran myself.</p></div>
+      <div><h3>Working with seniors</h3><p>Planned raw-material purchases and daily-wage labour with a CFO, helping cut costs by about 5%.</p></div>
+      <div><h3>Leading people</h3><p>Launched a two-day college fest with 400–500 attendees and raised ₹8 lakh in sponsorship for it.</p></div>
+    </div>
+  </section>
+
+  <section id="experience">
+    <h2>Where I’ve worked</h2>
+    <p class="lede">Two years of work, during and after a finance degree.</p>
+    <div class="jobs">
+      <div class="box job plain">
+        <span class="when lilac">Jan 2026 to now</span>
+        <h3>Boston Consulting Group</h3>
+        <p class="role">Trainee, analytics and AI automation, Mumbai</p>
+        <ul>
+          <li>Replaced a repetitive manual reporting process with a dynamic Excel model, cutting each run from 3–4 hours to minutes.</li>
+          <li>Launched GenAI agents grounded in team procedures, as a self-serve desk for answers and analysis.</li>
+          <li>Validated data for a platform migration, automated recurring tasks with VBA, and now build Claude skills for the team.</li>
+        </ul>
+      </div>
+      <div class="box job plain">
+        <span class="when pink">Oct 2025 to Jan 2026</span>
+        <h3>CRISIL</h3>
+        <p class="role">Intern, sector research, Mumbai</p>
+        <ul>
+          <li>Delivered four sector studies in three months: ethanol, whey protein, food exports and livestock.</li>
+          <li>Built ethanol profitability models across 4+ plants and showed margins shifting from sugar-based to maize-based feedstock.</li>
+          <li>Explained why a milk-rich country is still short of protein, and ranked 25+ export markets for whey.</li>
+        </ul>
+      </div>
+      <div class="box job plain">
+        <span class="when mint">Oct 2024 to Jul 2025</span>
+        <h3>My own last-mile delivery business</h3>
+        <p class="role">Founder and operator, delivery partner to Shadowfax, Mumbai</p>
+        <ul>
+          <li>Hired 8–9 riders and ran it alongside my final year of college: about 100,000 parcels in 10 months.</li>
+          <li>Held a 20–25% net margin, about 3 points above other vendors.</li>
+          <li>Never missed a rider payout.</li>
+        </ul>
+      </div>
+      <div class="box job plain">
+        <span class="when sky">Dec 2024 to Jun 2025</span>
+        <h3>Microbial Solutions</h3>
+        <p class="role">Research and finance intern, Mumbai</p>
+        <ul>
+          <li>Worked with the CFO to plan raw materials and daily-wage labour around real production needs, helping cut costs by about 5%.</li>
+          <li>Screened 20+ countries across Africa and Europe and shortlisted 6 for export entry, each with a breakeven model.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="writing">
+    <h2>Things I make on my own time</h2>
+    <p class="lede">I learn by taking things apart and writing down what I find.</p>
+    <div class="writing">
+      <div class="box lemon lead">
+        <h3>WhyWednesday</h3>
+        <p>My weekly newsletter. One market story, trend or piece of finance news, and the why behind it in plain English, so anyone can follow it. New post every Wednesday.</p>
+        <p><a href="https://mdahmar.substack.com/" target="_blank" rel="noopener">Read it on Substack</a></p>
+      </div>
+      <div class="box lilac">
+        <h3>Equity research</h3>
+        <p>Tata Motors: I argued that splitting passenger and commercial vehicles would unlock value after the stock fell about 42% from its peak. Zinka Logistics: I assessed the company behind BlackBuck.</p>
+        <p><a href="https://drive.google.com/file/d/1lLH5CIMAB-XDPttBwoM__x2k_aNHIGvE/view" target="_blank" rel="noopener">Read the Tata Motors report</a><br><a href="https://drive.google.com/file/d/1YK41nq6cbdYTVtXzJDPqsViONv6TgSTA/view" target="_blank" rel="noopener">Read the Zinka Logistics report</a></p>
+      </div>
+      <div class="box mint">
+        <h3>Mojro Technologies</h3>
+        <p>An independent consulting project for a logistics-technology company: the market-entry case, a financial model, valuation scenarios and an investor deck.</p>
+        <p><a href="https://drive.google.com/file/d/1HC5DvEdqDCuJl1I_Few1g1P3XF4Tdcun/view" target="_blank" rel="noopener">View the pitch deck</a></p>
+      </div>
+      <div class="box sky">
+        <h3>14 companies modelled</h3>
+        <p>College didn’t teach it, so I built it: ten years of statements, a three-statement forecast, a DCF valuation and a one-page profile for each, from Maruti Suzuki to HDFC Bank.</p>
+        <p><a href="https://drive.google.com/drive/folders/1jF7sSwqobVY3_qX_yZXhit1KZax160j0" target="_blank" rel="noopener">Browse the models</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="credentials">
+    <h2>Badges and things I ran</h2>
+    <p class="lede">The official bits.</p>
+    <ul class="chips">
+      <li class="lemon">BMS in Finance, 9.29 CGPA<small>K.P.B. Hinduja College of Commerce, top 5%</small></li>
+      <li class="lilac">McKinsey.org Forward Program<small>McKinsey &amp; Company, 2026</small></li>
+      <li class="mint">AI Fluency Ladder: Explorer, Practitioner, Multiplier<small>BCG, 2026</small></li>
+      <li class="sky">Climate and Sustainability job simulation<small>BCG on Forage, 2026</small></li>
+      <li class="pink">Investment Banking job simulation<small>Bank of America on Forage, 2024</small></li>
+      <li class="lemon">Accounting and Excel Fundamentals<small>Corporate Finance Institute, 2024</small></li>
+      <li class="lilac">Financial Modeling<small>Etrainer box, 2024</small></li>
+    </ul>
+    <p class="more"><a href="https://drive.google.com/drive/folders/1qocx62-ns4Es0SiQjcB3ZLFSU2HQ5IEJ" target="_blank" rel="noopener">See the certificates</a></p>
+    <div class="box plain ran">
+      <ul>
+        <li><strong>Vice President, E-Cell</strong><span>Launched “Unicorn”, a two-day fest with 400–500 attendees and 20+ student startups in a mini shark-tank.</span></li>
+        <li><strong>Head of Department, Tremor Fest</strong><span>Ran the departmental festival end to end.</span></li>
+        <li><strong>Treasurer, College Gymkhana</strong><span>Managed the budget for the annual sports day.</span></li>
+        <li><strong>Inter-college competitions</strong><span>Led college teams to podium finishes at Wilson, HR and Podar colleges.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="box lilac contact" id="contact">
+    <h2>Let’s speak.</h2>
+    <p>Fifteen minutes is enough to tell if I can help. I’m in Mumbai and open to strategy, consulting and founder’s office roles.</p>
+    <div class="actions">
+      <a class="btn lemon" href="mailto:siddiquiahmar3@gmail.com?subject=15%20minutes%20with%20Ahmar&body=Hi%20Ahmar%2C%0A%0AI%20came%20across%20your%20portfolio%20and%20I%E2%80%99m%20interested%20in%20your%20profile.%20Let%E2%80%99s%20speak%20for%2015%20minutes%20to%20align%20on%20goals.%0A%0AA%20few%20times%20that%20work%20for%20me%3A%0A%0A">Block 15 minutes</a>
+      <a class="btn plain" href="https://www.linkedin.com/in/mdahmar/" target="_blank" rel="noopener">Message me on LinkedIn</a>
+    </div>
+    <p class="direct">“Block 15 minutes” opens an email to me that’s already written. If your mail app doesn’t open, write to siddiquiahmar3@gmail.com. <button type="button" class="copy" data-copy="siddiquiahmar3@gmail.com">Copy my email</button></p>
+  </div>
+
+  <footer>© 2026 Ahmar Siddiqui. <a href="premium.html">Switch to the minimalistic view</a>.</footer>
+</main>
+<script>
+  document.querySelectorAll(".flip").forEach(function (card) {
+    card.addEventListener("click", function () {
+      var flipped = card.classList.toggle("is-flipped");
+      card.setAttribute("aria-pressed", flipped ? "true" : "false");
+      card.querySelector(".front").setAttribute("aria-hidden", flipped ? "true" : "false");
+      card.querySelector(".back").setAttribute("aria-hidden", flipped ? "false" : "true");
+    });
+  });
+  document.querySelectorAll("[data-copy]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var address = button.getAttribute("data-copy");
+      var done = function () { button.textContent = "Email copied"; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(address).then(done, function () { button.textContent = address; });
+      } else {
+        button.textContent = address;
+      }
+    });
+  });
+</script>
+</body>
+</html>
