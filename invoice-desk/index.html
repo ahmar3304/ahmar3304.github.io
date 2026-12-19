@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice Desk: from PDF to decision</title>
+<meta name="description" content="A working invoice-processing agent: it reads a vendor invoice, checks it against approved vendors and purchase orders, and gives a reasoned decision.">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #F3F4F1; --panel: #FFFFFF; --ink: #16181D; --soft: #5E6673; --line: #DDE0E4; --chip: #ECEEEF;
+    --ok: #127A4B; --ok-bg: #E2F5EA; --hold: #8A5200; --hold-bg: #FFF1D6; --stop: #B42318; --stop-bg: #FDE4E1; --run: #1D4ED8; --run-bg: #E5EDFF;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #101216; --panel: #191C22; --ink: #E9ECF1; --soft: #9BA4B2; --line: #2C313A; --chip: #242830;
+      --ok: #5FD39A; --ok-bg: #12301F; --hold: #F2B955; --hold-bg: #3A2A08; --stop: #FF8A7D; --stop-bg: #3D1512; --run: #8FB0FF; --run-bg: #17264A;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--font); }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--run); outline-offset: 2px; border-radius: 6px; }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  /* Top bar and tabs */
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 2rem; padding: 0.8rem 1.25rem; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  .bar h1 { margin: 0; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
+  .bar h1 span { color: var(--soft); font-weight: 400; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  .tabs button { padding: 0.45rem 0.9rem; border: 0; border-radius: 8px; background: none; color: var(--soft); font-weight: 600; cursor: pointer; }
+  .tabs button:hover { background: var(--chip); color: var(--ink); }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--panel); }
+  .reader { margin-left: auto; padding: 0.25rem 0.7rem; border-radius: 999px; background: var(--chip); font-size: 0.85rem; font-weight: 600; }
+  .reader.on { background: var(--ok-bg); color: var(--ok); }
+
+  main { max-width: 78rem; margin: 0 auto; padding: 1.25rem; }
+  .view[hidden] { display: none; }
+  h2 { margin: 0 0 0.3rem; font-size: 1.25rem; letter-spacing: -0.01em; }
+  .hint { margin: 0 0 1rem; color: var(--soft); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem; }
+  .panel + .panel { margin-top: 1rem; }
+  .panel h3 { margin: 0 0 0.7rem; font-size: 1rem; }
+  .btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.4rem; padding: 0 0.95rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-weight: 600; cursor: pointer; }
+  .btn:hover { border-color: var(--ink); }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+  .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+  /* Run view */
+  .run { display: grid; grid-template-columns: 19rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+  .samples { display: grid; gap: 0.35rem; margin: 0 0 0.9rem; padding: 0; list-style: none; }
+  .samples button { width: 100%; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); text-align: left; cursor: pointer; }
+  .samples button:hover { border-color: var(--ink); }
+  .samples button.active { border-color: var(--run); background: var(--run-bg); }
+  .samples small { display: block; color: var(--soft); font-size: 0.82rem; }
+  .drop { display: block; padding: 0.9rem; border: 1.5px dashed var(--line); border-radius: 10px; text-align: center; color: var(--soft); cursor: pointer; }
+  .drop:hover, .drop.over { border-color: var(--run); color: var(--ink); }
+  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+  /* Live stages */
+  .stages { margin: 0; padding: 0; list-style: none; }
+  .stage { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 0.75rem; padding: 0.55rem 0; border-top: 1px solid var(--line); }
+  .stage:first-child { border-top: 0; }
+  .dot { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--chip); color: var(--soft); font: 700 0.8rem var(--mono); }
+  .stage b { display: block; }
+  .stage span { color: var(--soft); }
+  .stage.running .dot { background: var(--run-bg); color: var(--run); animation: pulse 0.9s ease-in-out infinite; }
+  .stage.ok .dot { background: var(--ok-bg); color: var(--ok); }
+  .stage.flag .dot { background: var(--hold-bg); color: var(--hold); }
+  .stage.stop .dot { background: var(--stop-bg); color: var(--stop); }
+  .stage.ok span, .stage.flag span, .stage.stop span { color: var(--ink); }
+  @keyframes pulse { 50% { transform: scale(1.14); } }
+
+  /* Decision */
+  .decision { border-radius: 12px; padding: 1.1rem; border: 1px solid var(--line); }
+  .decision.APPROVE { background: var(--ok-bg); border-color: var(--ok); }
+  .decision.HOLD { background: var(--hold-bg); border-color: var(--hold); }
+  .decision.REJECT { background: var(--stop-bg); border-color: var(--stop); }
+  .verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1rem; margin-bottom: 0.5rem; }
+  .verdict strong { font-size: 1.45rem; letter-spacing: -0.02em; }
+  .APPROVE .verdict strong { color: var(--ok); } .HOLD .verdict strong { color: var(--hold); } .REJECT .verdict strong { color: var(--stop); }
+  .decision ul { margin: 0.3rem 0 0.6rem; padding-left: 1.15rem; }
+  .decision p { margin: 0.3rem 0; }
+  .next { font-weight: 600; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.6rem 1rem; margin: 0; }
+  .fields div { min-width: 0; }
+  .fields dt { color: var(--soft); font-size: 0.82rem; }
+  .fields dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .fields dd.missing { color: var(--stop); }
+  pre.mail { margin: 0.5rem 0 0.7rem; padding: 0.8rem; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); white-space: pre-wrap; font: 0.9rem/1.45 var(--font); }
+
+  /* Dashboard */
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0.9rem 1rem; }
+  .kpi b { display: block; font: 700 1.6rem/1.1 var(--mono); font-variant-numeric: tabular-nums; }
+  .kpi span { color: var(--soft); font-size: 0.88rem; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+  th, td { padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; white-space: nowrap; }
+  td.wrap { white-space: normal; min-width: 16rem; }
+  th { color: var(--soft); font-size: 0.8rem; font-weight: 600; }
+  td.r, th.r { text-align: right; }
+  tr.click { cursor: pointer; }
+  tr.click:hover td { background: var(--chip); }
+  .pill { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+  .pill.APPROVE, .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.HOLD { background: var(--hold-bg); color: var(--hold); }
+  .pill.REJECT { background: var(--stop-bg); color: var(--stop); }
+  .pill.plain { background: var(--chip); color: var(--soft); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; justify-content: space-between; margin-bottom: 0.8rem; }
+  .empty { padding: 2rem 1rem; text-align: center; color: var(--soft); }
+
+  /* Forms */
+  label.row { display: grid; gap: 0.25rem; margin-bottom: 0.8rem; max-width: 34rem; }
+  label.row span { font-weight: 600; }
+  label.row small { color: var(--soft); }
+  input[type="text"], input[type="password"], input[type="number"] { min-height: 2.4rem; padding: 0 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .how ol, .how ul { margin: 0; padding-left: 1.2rem; }
+  .how li { margin-bottom: 0.45rem; }
+  .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+
+  @media (max-width: 60rem) {
+    .run, .cols { grid-template-columns: minmax(0, 1fr); }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .reader { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .stage.running .dot { animation: none; } }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <h1>Invoice Desk <span>from PDF to decision</span></h1>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" data-view="run" aria-selected="true">Run</button>
+    <button role="tab" data-view="dashboard" aria-selected="false">Dashboard</button>
+    <button role="tab" data-view="data" aria-selected="false">Data and rules</button>
+    <button role="tab" data-view="how" aria-selected="false">How it works</button>
+    <button role="tab" data-view="settings" aria-selected="false">Settings</button>
+  </nav>
+  <span class="reader" id="reader-badge">Backup reader</span>
+</header>
+
+<main>
+
+  <!-- RUN -->
+  <section class="view" id="view-run">
+    <h2>Process an invoice</h2>
+    <p class="hint">Pick a test invoice or upload your own PDF. Every step runs live, and the decision comes with its reasons.</p>
+    <div class="run">
+      <div class="panel">
+        <h3>1. Choose an invoice</h3>
+        <ul class="samples" id="samples"></ul>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="application/pdf">
+          Upload a PDF, or drop it here
+        </label>
+      </div>
+      <div>
+        <div class="panel">
+          <h3 id="run-title">2. Live run</h3>
+          <ol class="stages" id="stages"></ol>
+        </div>
+        <div id="result"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section class="view" id="view-dashboard" hidden>
+    <h2>Dashboard</h2>
+    <p class="hint">Every invoice the process has handled, with its status and the reason. Click a row to open the full decision.</p>
+    <div class="kpis" id="kpis"></div>
+    <div class="panel">
+      <div class="toolbar">
+        <h3 style="margin:0">Run history</h3>
+        <button class="btn" id="reset-all" type="button">Clear history and reset POs</button>
+      </div>
+      <div class="scroll"><table id="history"></table></div>
+    </div>
+    <div id="detail"></div>
+  </section>
+
+  <!-- DATA -->
+  <section class="view" id="view-data" hidden>
+    <h2>Data and rules</h2>
+    <p class="hint">What the process checks each invoice against. Balances update as invoices are approved.</p>
+    <div class="panel">
+      <h3>Rules</h3>
+      <label class="row"><span>Tolerance over the PO value (%)</span>
+        <input type="number" id="rule-tol" min="0" max="20" step="0.5">
+        <small>An invoice can exceed what is left on its PO by up to this share of the PO value and still be approved.</small></label>
+      <label class="row"><span>Possible-duplicate window (days)</span>
+        <input type="number" id="rule-days" min="0" max="90" step="1">
+        <small>Same vendor and same total within this many days is held as a possible duplicate, even if the invoice number differs.</small></label>
+    </div>
+    <div class="panel"><h3>Purchase orders</h3><div class="scroll"><table id="po-table"></table></div></div>
+    <div class="panel"><h3>Approved vendors</h3><div class="scroll"><table id="vendor-table"></table></div></div>
+  </section>
+
+  <!-- HOW -->
+  <section class="view how" id="view-how" hidden>
+    <h2>How it works</h2>
+    <p class="hint">AI reads the invoice. Fixed rules make the decision, so the same invoice always gets the same answer and every answer can be explained.</p>
+    <div class="cols">
+      <div class="panel">
+        <h3>The eight steps</h3>
+        <ol>
+          <li><b>Read the document.</b> Pull the text out of the PDF. If there is none, it is a scan.</li>
+          <li><b>Extract the fields.</b> The AI reader returns vendor, GSTIN, invoice number, date, PO number and amounts. A simpler backup reader takes over if AI is off.</li>
+          <li><b>Check the document.</b> Are the number, date and total present? Do taxable value and tax add up to the total?</li>
+          <li><b>Check the vendor.</b> Is the vendor approved, and does the GSTIN match our record?</li>
+          <li><b>Find the PO.</b> Use the PO number. If it is missing, look for exactly one open PO from that vendor that fits the amount.</li>
+          <li><b>Compare amounts.</b> Compare the invoice with what is left on the PO, allowing for the tolerance.</li>
+          <li><b>Check for duplicates.</b> Has this invoice number, or the same vendor, date and total, been seen before?</li>
+          <li><b>Decide.</b> Approve, hold for a person, or reject, with reasons and the next action.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>Edge cases and what happens</h3>
+        <ul>
+          <li><b>Amount slightly over the PO:</b> approved if within the tolerance, with the excess noted. Held if above it.</li>
+          <li><b>One PO billed in two invoices:</b> each part is approved against what is left on the PO, and the balance is tracked.</li>
+          <li><b>Same invoice sent twice:</b> rejected, to stop a double payment.</li>
+          <li><b>Vendor not approved:</b> held and sent to vendor onboarding.</li>
+          <li><b>Scanned invoice:</b> the AI reader reads the image. Without AI it is held for a person.</li>
+          <li><b>Invoice number or date missing:</b> held, with an email to the vendor drafted.</li>
+          <li><b>No PO number:</b> matched only if exactly one open PO fits. Otherwise held.</li>
+          <li><b>GSTIN does not match:</b> held, because it can mean the wrong entity or fraud.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="view-settings" hidden>
+    <h2>Settings</h2>
+    <p class="hint">The AI reader handles messy and scanned invoices. Your key stays in this browser only.</p>
+    <div class="panel">
+      <h3>AI reader</h3>
+      <label class="row"><span>Gemini API key</span>
+        <input type="password" id="set-key" autocomplete="off" placeholder="Paste a key from Google AI Studio">
+        <small>Leave empty to use the backup reader, which works on clean text invoices only.</small></label>
+      <label class="row"><span>Model</span>
+        <input type="text" id="set-model">
+        <small>Any Gemini model your key can use that reads images.</small></label>
+      <label class="row"><span>Relay address (optional)</span>
+        <input type="text" id="set-proxy" placeholder="https://script.google.com/macros/s/.../exec">
+        <small>If set, requests go through your own relay, so visitors can run the process without a key.</small></label>
+      <div style="display:flex;flex-wrap:wrap;gap:0.6rem;align-items:center">
+        <button class="btn primary" id="save-settings" type="button">Save</button>
+        <button class="btn" id="test-ai" type="button">Test the AI reader</button>
+        <span id="settings-msg" role="status"></span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+"use strict";
+/* ---------- Reference data ---------- */
+const BUYER_GSTIN = "27AAACN6642R1Z8";
+const DEFAULT_VENDORS = [
+  { id: "V001", name: "SwiftKart Logistics Pvt Ltd", gstin: "27AAECS4821K1Z6" },
+  { id: "V002", name: "BlueArrow Couriers LLP", gstin: "27AAKFB7719M1Z2" },
+  { id: "V003", name: "Meridian Freight Lines Pvt Ltd", gstin: "29AAFCM3306P1Z9" },
+  { id: "V004", name: "QuickHop Hyperlocal Pvt Ltd", gstin: "27AAICQ5524H1Z3" },
+  { id: "V005", name: "PackRight Fulfilment Services", gstin: "24AAQFP9087D1Z4" }
+];
+const DEFAULT_POS = [
+  { po: "PO-2101", vendor: "V001", desc: "Last-mile deliveries, Mumbai zone, Nov 2026", amount: 100000 },
+  { po: "PO-2102", vendor: "V002", desc: "Surface courier, West region, Nov 2026", amount: 250000 },
+  { po: "PO-2103", vendor: "V003", desc: "Line-haul Mumbai to Bengaluru, Nov 2026", amount: 400000 },
+  { po: "PO-2104", vendor: "V004", desc: "Hyperlocal deliveries, Oct and Nov 2026", amount: 600000 },
+  { po: "PO-2105", vendor: "V002", desc: "Reverse pickups, Nov 2026", amount: 80000 },
+  { po: "PO-2106", vendor: "V005", desc: "Warehouse pick and pack, Nov 2026", amount: 150000 },
+  { po: "PO-2107", vendor: "V001", desc: "Last-mile deliveries, Pune zone, Nov 2026", amount: 175000 },
+  { po: "PO-2108", vendor: "V003", desc: "Line-haul Mumbai to Delhi, Nov 2026", amount: 320000 }
+];
+const SAMPLES = [
+  ["01_clean_match_swiftkart.pdf", "Clean match", "SwiftKart, matches its PO exactly"],
+  ["02_slightly_over_bluearrow.pdf", "Slightly over the PO", "BlueArrow, 1.5% above the PO"],
+  ["03_well_over_meridian.pdf", "Well over the PO", "Meridian, 9% above the PO"],
+  ["04_first_part_quickhop.pdf", "PO billed in parts: first", "QuickHop, part 1 of 2"],
+  ["05_second_part_quickhop.pdf", "PO billed in parts: second", "QuickHop, part 2 of 2"],
+  ["06_sent_again_swiftkart.pdf", "Same invoice sent twice", "SwiftKart, a repeat of the first"],
+  ["07_unknown_vendor_zipzap.pdf", "Vendor not approved", "ZipZap Express"],
+  ["08_no_invoice_number_packright.pdf", "Invoice number missing", "PackRight"],
+  ["09_no_po_number_bluearrow.pdf", "No PO number", "BlueArrow, PO not quoted"],
+  ["10_gst_mismatch_meridian.pdf", "GSTIN does not match", "Meridian, different GSTIN"],
+  ["11_scanned_swiftkart.pdf", "Scanned invoice", "SwiftKart, image only, needs the AI reader"]
+];
+const STAGES = ["Read the document", "Extract the fields", "Check the document", "Check the vendor", "Find the PO", "Compare amounts", "Check for duplicates", "Decide"];
+
+/* ---------- State, kept in this browser ---------- */
+const store = {
+  get(key, fallback) { try { const v = localStorage.getItem("invdesk." + key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; } },
+  set(key, value) { try { localStorage.setItem("invdesk." + key, JSON.stringify(value)); } catch (e) { /* storage unavailable: keep working in memory */ } }
+};
+const freshPOs = () => DEFAULT_POS.map(p => ({ ...p, billed: 0 }));
+let state = {
+  vendors: DEFAULT_VENDORS,
+  pos: store.get("pos", null) || freshPOs(),
+  runs: store.get("runs", []),
+  rules: store.get("rules", { tolerancePct: 2, dupDays: 30 }),
+  settings: store.get("settings", { key: "", model: "gemini-3.8-flash", proxy: "" })
+};
+const save = () => { store.set("pos", state.pos); store.set("runs", state.runs); store.set("rules", state.rules); store.set("settings", state.settings); };
+
+/* ---------- Small helpers ---------- */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const money = (n) => (n == null || isNaN(n)) ? "missing" : "₹" + new Intl.NumberFormat("en-IN").format(Math.round(n));
+const norm = (s) => String(s || "").toLowerCase().replace(/pvt\.?|ltd\.?|llp|private|limited|services/g, "").replace(/[^a-z0-9]/g, "");
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const aiOn = () => Boolean(state.settings.key || state.settings.proxy);
+const toNumber = (v) => { if (v == null || v === "") return null; const n = Number(String(v).replace(/[^0-9.\-]/g, "")); return isNaN(n) ? null : n; };
+function parseDate(s) {
+  if (!s) return null;
+  const d = new Date(String(s).replace(/(\d+)(st|nd|rd|th)/, "$1"));
+  return isNaN(d) ? null : d;
+}
+const vendorById = (id) => state.vendors.find(v => v.id === id);
+
+/* ---------- Step 1: read the PDF ---------- */
+async function readPdf(bytes) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+  const page = await pdf.getPage(1);
+  const content = await page.getTextContent();
+  const rows = {};
+  content.items.forEach(it => {
+    if (!it.str || !it.str.trim()) return;
+    const y = Math.round(it.transform[5] / 3) * 3;                 // items on the same line share a y position
+    (rows[y] = rows[y] || []).push({ x: it.transform[4], s: it.str });
+  });
+  const lines = Object.keys(rows).map(Number).sort((a, b) => b - a)
+    .map(y => rows[y].sort((a, b) => a.x - b.x).map(i => i.s).join(" ").replace(/\s+/g, " ").trim());
+  const text = lines.join("\n");
+  // A picture of page 1, for the AI reader when the PDF is a scan
+  const viewport = page.getViewport({ scale: 1.6 });
+  const canvas = document.createElement("canvas");
+  canvas.width = viewport.width; canvas.height = viewport.height;
+  await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+  return { text, scanned: text.replace(/\s/g, "").length < 40, image: canvas.toDataURL("image/jpeg", 0.85).split(",")[1], pages: pdf.numPages };
+}
+
+/* ---------- Step 2a: the AI reader ---------- */
+const AI_PROMPT = `You read vendor invoices for an accounts payable team in India.
+Return ONLY a JSON object with these keys. Use null when a value is not on the invoice. Never guess.
+{
+ "vendor_name": string or null,            // the company that issued the invoice, not the customer
+ "vendor_gstin": string or null,           // the vendor's GSTIN, not the customer's
+ "invoice_number": string or null,
+ "invoice_date": string or null,           // as written on the invoice
+ "po_number": string or null,              // the customer's purchase order reference, if quoted
+ "taxable_amount": number or null,         // amount before GST
+ "tax_amount": number or null,             // GST amount
+ "total_amount": number or null,           // amount payable including GST
+ "summary": string                         // one short sentence on what was billed
+}
+The customer is Northgate Retail Pvt Ltd (GSTIN ${BUYER_GSTIN}). Amounts are in Indian rupees; return plain numbers without commas.`;
+
+async function aiExtract(doc) {
+  const { key, model, proxy } = state.settings;
+  const parts = [{ text: AI_PROMPT + (doc.scanned ? "\n\nThe invoice is the attached image." : "\n\nInvoice text:\n" + doc.text) }];
+  if (doc.scanned) parts.push({ inline_data: { mime_type: "image/jpeg", data: doc.image } });
+  const body = { contents: [{ parts }], generationConfig: { temperature: 0, responseMimeType: "application/json" } };
+  let res;
+  if (proxy) {
+    res = await fetch(proxy, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ model, body }) });
+  } else {
+    res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+      { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) });
+  }
+  if (!res.ok) throw new Error("AI reader returned " + res.status);
+  const data = await res.json();
+  const raw = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
+    ? data.candidates[0].content.parts.map(p => p.text || "").join("") : "";
+  const f = JSON.parse(raw.replace(/```json|```/g, "").trim());
+  return {
+    vendor_name: f.vendor_name || null, vendor_gstin: f.vendor_gstin ? String(f.vendor_gstin).toUpperCase().replace(/\s/g, "") : null,
+    invoice_number: f.invoice_number || null, invoice_date: f.invoice_date || null, po_number: f.po_number ? String(f.po_number).toUpperCase().replace(/\s/g, "") : null,
+    taxable_amount: toNumber(f.taxable_amount), tax_amount: toNumber(f.tax_amount), total_amount: toNumber(f.total_amount), summary: f.summary || ""
+  };
+}
+
+/* ---------- Step 2b: the backup reader (fixed patterns, clean text invoices only) ---------- */
+function backupExtract(text) {
+  const pick = (re) => { const m = text.match(re); return m ? m[m.length - 1].trim() : null; };
+  const amount = (re) => toNumber(pick(re));
+  const gstins = (text.match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]\b/g) || []).filter(g => g !== BUYER_GSTIN);
+  const known = state.vendors.find(v => norm(text).includes(norm(v.name)));
+  return {
+    vendor_name: known ? known.name : (text.split("\n")[0] || "").replace(/TAX INVOICE/i, "").trim() || null,
+    vendor_gstin: gstins[0] || null,
+    invoice_number: pick(/(?:Invoice\s*(?:No\.?|#|Number)|Bill\s*No\.?)\s*:?\s*([A-Z0-9][A-Z0-9\/\-]{2,})/i),
+    invoice_date: pick(/(?:Invoice\s*Date|Bill\s*Date|Dated)\s*:?\s*(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i),
+    po_number: pick(/(?:PO\s*Number|PO\s*No\.?|Purchase\s*Order|Order\s*Ref|Your\s*PO)\s*:?\s*(PO-?\d{3,6})/i),
+    taxable_amount: amount(/(?:Taxable\s*Value|Subtotal|freight\s*charges)\s*Rs\.?\s*([\d,]+(?:\.\d+)?)/i),
+    tax_amount: amount(/(?:IGST\s*@\s*18%|GST\s*\(18%\)|and\s*GST)\s*Rs\.?\s*([\d,]+(?:\.\d+)?)/i),
+    total_amount: amount(/(?:Grand\s*Total|Total\s*due|Amount\s*Payable[^R\n]*)\s*Rs\.?\s*([\d,]+(?:\.\d+)?)/i),
+    summary: ""
+  };
+}
+
+/* ---------- Steps 3 to 8: the rules ---------- */
+function decide(fields, meta) {
+  const tol = Number(state.rules.tolerancePct) || 0;
+  const flags = [], notes = [], checks = [];
+  let vendor = null, po = null, poHow = "";
+  const push = (i, status, text) => checks.push({ i, status, text });
+
+  // 3. Document
+  const missing = [];
+  if (!fields.invoice_number) missing.push("invoice number");
+  if (!fields.invoice_date) missing.push("invoice date");
+  if (fields.total_amount == null) missing.push("total amount");
+  let mathBad = false;
+  if (fields.taxable_amount != null && fields.tax_amount != null && fields.total_amount != null)
+    mathBad = Math.abs(fields.taxable_amount + fields.tax_amount - fields.total_amount) > 1;
+  if (fields.taxable_amount == null && fields.total_amount != null) fields.taxable_amount = Math.round(fields.total_amount / 1.18);
+  if (missing.length) {
+    flags.push({ code: "missing", text: "The " + missing.join(" and ") + " " + (missing.length > 1 ? "are" : "is") + " missing from the invoice.", next: "Ask the vendor for a corrected invoice." });
+    push(2, "flag", "Missing: " + missing.join(", ") + ".");
+  } else if (mathBad) {
+    flags.push({ code: "math", text: "Taxable value plus tax does not equal the total on the invoice.", next: "Ask the vendor to correct the amounts." });
+    push(2, "flag", "The amounts do not add up.");
+  } else push(2, "ok", "Number, date and total are present, and the amounts add up.");
+
+  // 4. Vendor
+  const byGstin = fields.vendor_gstin ? state.vendors.find(v => v.gstin === fields.vendor_gstin) : null;
+  const byName = fields.vendor_name ? state.vendors.find(v => norm(v.name) === norm(fields.vendor_name) || norm(fields.vendor_name).includes(norm(v.name)) || norm(v.name).includes(norm(fields.vendor_name))) : null;
+  vendor = byGstin || byName || null;
+  if (!vendor) {
+    flags.push({ code: "vendor", text: (fields.vendor_name || "This vendor") + " is not on the approved vendor list.", next: "Send the vendor to onboarding before any payment." });
+    push(3, "flag", "Not an approved vendor.");
+  } else if (fields.vendor_gstin && vendor.gstin !== fields.vendor_gstin) {
+    flags.push({ code: "gstin", text: "The GSTIN on the invoice (" + fields.vendor_gstin + ") differs from our record for " + vendor.name + " (" + vendor.gstin + ").", next: "Confirm the GSTIN with the vendor before paying. A mismatch can mean the wrong entity or fraud." });
+    push(3, "flag", "Approved vendor, but the GSTIN does not match our record.");
+  } else if (!fields.vendor_gstin) {
+    notes.push("No GSTIN was read from the invoice; the vendor was matched by name.");
+    push(3, "ok", vendor.name + " is approved. Matched by name.");
+  } else push(3, "ok", vendor.name + " is approved, and the GSTIN matches.");
+
+  // 5. PO
+  const remaining = (p) => p.amount - p.billed;
+  if (fields.po_number) {
+    po = state.pos.find(p => p.po.replace("-", "") === fields.po_number.replace("-", ""));
+    if (!po) {
+      flags.push({ code: "po", text: fields.po_number + " is not in our purchase order list.", next: "Check the PO number with the buyer." });
+      push(4, "flag", "PO " + fields.po_number + " not found.");
+    } else if (vendor && po.vendor !== vendor.id) {
+      flags.push({ code: "po", text: po.po + " belongs to " + vendorById(po.vendor).name + ", not to this vendor.", next: "Check the PO number with the buyer." });
+      push(4, "flag", po.po + " belongs to a different vendor."); po = null;
+    } else if (!vendor) {
+      push(4, "flag", po.po + " exists, but the vendor is not approved, so it cannot be used."); po = null;
+    } else { poHow = "quoted"; push(4, "ok", po.po + " found: " + po.desc + "."); }
+  } else if (vendor && fields.taxable_amount != null) {
+    const fits = state.pos.filter(p => p.vendor === vendor.id && remaining(p) > 0 && fields.taxable_amount <= remaining(p) + p.amount * tol / 100);
+    if (fits.length === 1) {
+      po = fits[0]; poHow = "inferred";
+      notes.push("No PO number on the invoice. " + po.po + " is the only open PO from this vendor that fits the amount.");
+      push(4, "ok", "No PO quoted. Matched to " + po.po + ", the only open PO that fits.");
+    } else {
+      flags.push({ code: "po", text: "The invoice quotes no PO number, and " + (fits.length ? fits.length + " open POs could fit" : "no open PO from this vendor fits the amount") + ".", next: "Ask the vendor which PO this invoice is for." });
+      push(4, "flag", "No PO quoted, and no single PO fits.");
+    }
+  } else {
+    flags.push({ code: "po", text: "The invoice quotes no PO number.", next: "Ask the vendor which PO this invoice is for." });
+    push(4, "flag", "No PO quoted.");
+  }
+
+  // 6. Amounts
+  let billNow = 0;
+  if (po && fields.taxable_amount != null) {
+    const left = remaining(po), amt = fields.taxable_amount;
+    if (amt <= left) {
+      billNow = amt;
+      const after = left - amt;
+      if (after > 0) { notes.push("Part billing: " + money(after) + " is still open on " + po.po + "."); push(5, "ok", money(amt) + " against " + money(left) + " left on the PO. " + money(after) + " stays open."); }
+      else { notes.push(po.po + " is now fully billed."); push(5, "ok", money(amt) + " matches what is left on the PO."); }
+    } else {
+      const over = amt - left, pct = over / po.amount * 100;
+      if (pct <= tol) {
+        billNow = amt;
+        notes.push("Within tolerance: " + money(over) + " over the PO (" + pct.toFixed(1) + "% of its value, limit " + tol + "%).");
+        push(5, "ok", money(over) + " over the PO, " + pct.toFixed(1) + "%. Inside the " + tol + "% tolerance.");
+      } else {
+        flags.push({ code: "over", text: "The invoice is " + money(over) + " over what is left on " + po.po + " (" + pct.toFixed(1) + "% of the PO value, limit " + tol + "%).", next: "Ask the buyer to approve the extra amount or raise a revised PO." });
+        push(5, "flag", money(over) + " over the PO, " + pct.toFixed(1) + "%. Above the " + tol + "% tolerance.");
+      }
+    }
+  } else push(5, "flag", "Cannot compare amounts without a usable PO and amount.");
+
+  // 7. Duplicates
+  let duplicate = null;
+  const sameVendor = (r) => (vendor && r.vendorId === vendor.id) || (!vendor && fields.vendor_name && norm(r.fields.vendor_name) === norm(fields.vendor_name));
+  if (fields.invoice_number) {
+    const prior = state.runs.find(r => sameVendor(r) && r.fields.invoice_number && norm(r.fields.invoice_number) === norm(fields.invoice_number));
+    if (prior && prior.decision === "APPROVE") duplicate = prior;
+    else if (prior) { flags.push({ code: "dup", text: "This invoice number is already in the system and was " + (prior.decision === "HOLD" ? "put on hold" : "rejected") + " on " + new Date(prior.time).toLocaleDateString("en-IN") + ".", next: "Check the earlier run before processing this copy." }); }
+  }
+  if (!duplicate && fields.total_amount != null) {
+    const d = parseDate(fields.invoice_date);
+    const near = state.runs.find(r => r.decision === "APPROVE" && sameVendor(r) && r.fields.total_amount === fields.total_amount
+      && norm(r.fields.invoice_number) !== norm(fields.invoice_number)
+      && d && parseDate(r.fields.invoice_date) && Math.abs(d - parseDate(r.fields.invoice_date)) <= state.rules.dupDays * 864e5);
+    if (near) flags.push({ code: "dup", text: "Same vendor and same total as invoice " + near.fields.invoice_number + ", approved earlier, within " + state.rules.dupDays + " days.", next: "Check with the vendor that this is not a repeat of the earlier invoice." });
+  }
+  if (duplicate) push(6, "stop", "Invoice " + fields.invoice_number + " was already approved on " + new Date(duplicate.time).toLocaleDateString("en-IN") + ".");
+  else if (flags.some(f => f.code === "dup")) push(6, "flag", "Possible duplicate found.");
+  else push(6, "ok", "No earlier invoice with this number, or with the same vendor, date and total.");
+
+  // 8. Decide
+  let decision, reasons, next;
+  if (duplicate) {
+    decision = "REJECT";
+    reasons = ["Invoice " + fields.invoice_number + " from " + (vendor ? vendor.name : fields.vendor_name) + " was already approved on " + new Date(duplicate.time).toLocaleDateString("en-IN") + ". Paying it again would be a double payment."];
+    next = "Tell the vendor this invoice has already been processed.";
+  } else if (flags.length) {
+    decision = "HOLD"; reasons = flags.map(f => f.text); next = flags[0].next;
+  } else {
+    decision = "APPROVE";
+    reasons = ["Approved vendor, valid PO, amount within limits, and not a duplicate."].concat(notes);
+    next = "Release " + money(fields.total_amount) + " for payment on the due date.";
+  }
+  push(7, decision === "APPROVE" ? "ok" : decision === "HOLD" ? "flag" : "stop", decision === "APPROVE" ? "Approved for payment." : decision === "HOLD" ? "Held for a person to review." : "Rejected.");
+  return { decision, reasons, next, checks, vendor, po, poHow, billNow, flags, email: draftEmail(decision, flags, fields, vendor, po, duplicate) };
+}
+
+function draftEmail(decision, flags, f, vendor, po, duplicate) {
+  const who = vendor ? vendor.name : (f.vendor_name || "team");
+  const ref = f.invoice_number ? "invoice " + f.invoice_number : "your invoice" + (f.invoice_date ? " dated " + f.invoice_date : "");
+  if (decision === "REJECT") return "To: " + who + "\nSubject: Duplicate invoice " + f.invoice_number + "\n\nHello,\n\nWe have received " + ref + " again. It was already approved on " + new Date(duplicate.time).toLocaleDateString("en-IN") + ", so we have not processed this copy.\n\nIf this is a different invoice, please send it with a new invoice number.\n\nAccounts Payable, Northgate Retail";
+  if (decision !== "HOLD") return "";
+  const first = flags[0];
+  if (first.code === "over") return "To: Buyer for " + (po ? po.po : "this PO") + "\nSubject: Approval needed: " + ref + " is over the PO\n\nHello,\n\n" + first.text + "\n\nPlease approve the extra amount or raise a revised PO, so we can release the payment.\n\nAccounts Payable";
+  if (first.code === "vendor") return "To: Procurement\nSubject: New vendor to onboard: " + who + "\n\nHello,\n\nWe received " + ref + " for " + money(f.total_amount) + " from " + who + ", who is not on the approved vendor list.\n\nPlease complete vendor onboarding. We are holding the invoice until then.\n\nAccounts Payable";
+  const asks = flags.map(x => "- " + x.text).join("\n");
+  return "To: " + who + "\nSubject: Query on " + ref + "\n\nHello,\n\nWe are holding " + ref + " because of the following:\n\n" + asks + "\n\nPlease send a corrected invoice or confirm the details, and we will process it straight away.\n\nAccounts Payable, Northgate Retail";
+}
+
+/* ---------- Running one invoice, stage by stage ---------- */
+let busy = false;
+function drawStages() {
+  $("#stages").innerHTML = STAGES.map((s, i) => `<li class="stage" id="st-${i}"><span class="dot">${i + 1}</span><div><b>${s}</b><span>Waiting</span></div></li>`).join("");
+}
+function setStage(i, status, text) {
+  const el = $("#st-" + i); el.className = "stage " + status; el.querySelector("span:last-child").textContent = text;
+}
+
+async function runInvoice(name, bytes) {
+  if (busy) return; busy = true;
+  drawStages(); $("#result").innerHTML = ""; $("#run-title").textContent = "2. Live run: " + name;
+  const run = { id: Date.now(), time: new Date().toISOString(), file: name, reader: "", fields: null, checks: [] };
+  try {
+    setStage(0, "running", "Opening the PDF");
+    const doc = await readPdf(bytes);
+    await sleep(350);
+    setStage(0, "ok", doc.scanned ? "No text in this PDF. It is a scan." : "Read " + doc.text.split("\n").length + " lines of text from " + doc.pages + " page" + (doc.pages > 1 ? "s" : "") + ".");
+
+    setStage(1, "running", aiOn() ? "The AI reader is reading the invoice" : "The backup reader is reading the invoice");
+    let fields = null;
+    if (aiOn()) {
+      try { fields = await aiExtract(doc); run.reader = "AI reader"; }
+      catch (err) { run.readerNote = "The AI reader failed (" + err.message + ")."; }
+    }
+    if (!fields && !doc.scanned) { fields = backupExtract(doc.text); run.reader = "Backup reader"; }
+    await sleep(350);
+    if (!fields) {
+      run.reader = "Not read"; run.fields = { vendor_name: null }; run.decision = "HOLD";
+      run.reasons = [(run.readerNote ? run.readerNote + " " : "") + "This is a scanned invoice, and the backup reader cannot read images."];
+      run.next = "Turn on the AI reader in Settings, or enter the invoice by hand."; run.email = "";
+      setStage(1, "flag", "Could not read the scan without the AI reader.");
+      for (let i = 2; i < 7; i++) setStage(i, "", "Skipped");
+      setStage(7, "flag", "Held for a person to review.");
+    } else {
+      run.fields = fields;
+      setStage(1, "ok", run.reader + " found " + Object.values(fields).filter(v => v != null && v !== "").length + " fields." + (run.readerNote ? " " + run.readerNote : ""));
+      const out = decide(fields, run);
+      for (const c of out.checks) { setStage(c.i, "running", "Checking"); await sleep(380); setStage(c.i, c.status, c.text); }
+      Object.assign(run, { decision: out.decision, reasons: out.reasons, next: out.next, email: out.email, checks: out.checks,
+        vendorId: out.vendor ? out.vendor.id : null, po: out.po ? out.po.po : null, poHow: out.poHow });
+      if (out.decision === "APPROVE" && out.po) out.po.billed += out.billNow;
+    }
+  } catch (err) {
+    run.fields = run.fields || { vendor_name: null }; run.decision = "HOLD";
+    run.reasons = ["The file could not be processed: " + err.message]; run.next = "Check that the file is a PDF and try again."; run.email = "";
+    setStage(7, "flag", "Held: the file could not be processed.");
+  }
+  state.runs.unshift(run); save();
+  $("#result").innerHTML = resultHtml(run);
+  busy = false; renderDashboard(); renderData();
+  return run;
+}
+
+function resultHtml(run) {
+  const f = run.fields || {};
+  const cell = (label, value, isMoney) => `<div><dt>${label}</dt><dd class="${value == null || value === "" ? "missing" : ""}${isMoney ? " num" : ""}">${value == null || value === "" ? "missing" : esc(isMoney ? money(value) : value)}</dd></div>`;
+  const word = { APPROVE: "Approve", HOLD: "Hold for review", REJECT: "Reject" }[run.decision];
+  return `<div class="panel" style="margin-top:1rem">
+    <div class="decision ${run.decision}">
+      <div class="verdict"><strong>${word}</strong><span>${esc(run.file)}</span></div>
+      <ul>${run.reasons.map(r => "<li>" + esc(r) + "</li>").join("")}</ul>
+      <p class="next">Next: ${esc(run.next)}</p>
+    </div>
+    <h3 style="margin-top:1rem">What was read <span class="pill plain">${esc(run.reader)}</span></h3>
+    <dl class="fields">
+      ${cell("Vendor", f.vendor_name)}${cell("Vendor GSTIN", f.vendor_gstin)}${cell("Invoice number", f.invoice_number)}${cell("Invoice date", f.invoice_date)}
+      ${cell("PO", run.po ? run.po + (run.poHow === "inferred" ? " (inferred)" : "") : f.po_number)}${cell("Taxable value", f.taxable_amount, true)}${cell("GST", f.tax_amount, true)}${cell("Total", f.total_amount, true)}
+    </dl>
+    ${run.email ? `<h3 style="margin-top:1rem">Drafted message</h3><pre class="mail">${esc(run.email)}</pre><button class="btn" type="button" data-copy="${esc(run.email)}">Copy message</button>` : ""}
+  </div>`;
+}
+
+/* ---------- Dashboard and data views ---------- */
+function renderDashboard() {
+  const r = state.runs, count = (d) => r.filter(x => x.decision === d).length;
+  const value = r.filter(x => x.decision === "APPROVE").reduce((s, x) => s + (x.fields.total_amount || 0), 0);
+  $("#kpis").innerHTML = [[r.length, "Invoices processed"], [count("APPROVE"), "Approved"], [count("HOLD"), "On hold"], [count("REJECT"), "Rejected"], [money(value), "Approved for payment"]]
+    .map(([n, l]) => `<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join("");
+  $("#history").innerHTML = r.length ? `<thead><tr><th>Time</th><th>Vendor</th><th>Invoice</th><th>PO</th><th class="r">Total</th><th>Decision</th><th>Main reason</th></tr></thead><tbody>` +
+    r.map(x => `<tr class="click" data-run="${x.id}" tabindex="0"><td>${new Date(x.time).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
+      <td>${esc(x.fields.vendor_name || "Unknown")}</td><td>${esc(x.fields.invoice_number || "missing")}</td><td>${esc(x.po || x.fields.po_number || "none")}</td>
+      <td class="r num">${money(x.fields.total_amount)}</td><td><span class="pill ${x.decision}">${x.decision === "HOLD" ? "On hold" : x.decision === "APPROVE" ? "Approved" : "Rejected"}</span></td>
+      <td class="wrap">${esc(x.reasons[0])}</td></tr>`).join("") + "</tbody>"
+    : `<tbody><tr><td class="empty">No invoices yet. Go to Run and process one.</td></tr></tbody>`;
+}
+function renderData() {
+  $("#rule-tol").value = state.rules.tolerancePct; $("#rule-days").value = state.rules.dupDays;
+  $("#po-table").innerHTML = `<thead><tr><th>PO</th><th>Vendor</th><th>For</th><th class="r">PO value</th><th class="r">Billed</th><th class="r">Left</th><th>Status</th></tr></thead><tbody>` +
+    state.pos.map(p => { const left = p.amount - p.billed;
+      return `<tr><td class="num">${p.po}</td><td>${esc(vendorById(p.vendor).name)}</td><td class="wrap">${esc(p.desc)}</td><td class="r num">${money(p.amount)}</td><td class="r num">${money(p.billed)}</td><td class="r num">${money(Math.max(left, 0))}</td>
+      <td><span class="pill ${left <= 0 ? "ok" : p.billed ? "HOLD" : "plain"}">${left <= 0 ? "Fully billed" : p.billed ? "Part billed" : "Open"}</span></td></tr>`; }).join("") + "</tbody>";
+  $("#vendor-table").innerHTML = `<thead><tr><th>Vendor</th><th>GSTIN</th><th>Status</th></tr></thead><tbody>` +
+    state.vendors.map(v => `<tr><td>${esc(v.name)}</td><td class="num">${v.gstin}</td><td><span class="pill ok">Approved</span></td></tr>`).join("") + "</tbody>";
+}
+function renderBadge() {
+  const b = $("#reader-badge"); b.textContent = aiOn() ? "AI reader on" : "Backup reader"; b.classList.toggle("on", aiOn());
+}
+
+/* ---------- Wiring ---------- */
+function showView(name) {
+  document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "view-" + name);
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === name)));
+}
+document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showView(b.dataset.view); });
+
+$("#samples").innerHTML = SAMPLES.map(([file, title, sub]) => `<li><button type="button" data-file="${file}">${title}<small>${sub}</small></button></li>`).join("");
+$("#samples").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b || busy) return;
+  document.querySelectorAll("#samples button").forEach(x => x.classList.toggle("active", x === b));
+  try {
+    const res = await fetch("samples/" + b.dataset.file);
+    if (!res.ok) throw new Error("not found");
+    await runInvoice(b.dataset.file, new Uint8Array(await res.arrayBuffer()));
+  } catch (err) {
+    $("#result").innerHTML = `<div class="panel" style="margin-top:1rem">The test invoice could not be loaded. Upload the PDF instead.</div>`;
+  }
+});
+async function takeFile(file) { if (file && !busy) await runInvoice(file.name, new Uint8Array(await file.arrayBuffer())); }
+$("#file").addEventListener("change", e => { takeFile(e.target.files[0]); e.target.value = ""; });
+const drop = $("#drop");
+["dragover", "dragenter"].forEach(n => drop.addEventListener(n, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(n => drop.addEventListener(n, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => takeFile(e.dataTransfer.files[0]));
+
+document.addEventListener("click", e => {
+  const copy = e.target.closest("[data-copy]");
+  if (copy && navigator.clipboard) navigator.clipboard.writeText(copy.dataset.copy).then(() => { copy.textContent = "Copied"; });
+  const row = e.target.closest("tr[data-run]");
+  if (row) { const run = state.runs.find(r => String(r.id) === row.dataset.run); if (run) { $("#detail").innerHTML = resultHtml(run); $("#detail").scrollIntoView({ behavior: "smooth", block: "nearest" }); } }
+});
+$("#reset-all").addEventListener("click", () => { state.runs = []; state.pos = freshPOs(); save(); $("#detail").innerHTML = ""; $("#result").innerHTML = ""; drawStages(); renderDashboard(); renderData(); });
+$("#rule-tol").addEventListener("change", e => { state.rules.tolerancePct = Math.max(0, Number(e.target.value) || 0); save(); });
+$("#rule-days").addEventListener("change", e => { state.rules.dupDays = Math.max(0, Number(e.target.value) || 0); save(); });
+
+$("#set-key").value = state.settings.key; $("#set-model").value = state.settings.model; $("#set-proxy").value = state.settings.proxy;
+$("#save-settings").addEventListener("click", () => {
+  state.settings = { key: $("#set-key").value.trim(), model: $("#set-model").value.trim() || "gemini-3.8-flash", proxy: $("#set-proxy").value.trim() };
+  save(); renderBadge(); $("#settings-msg").textContent = "Saved.";
+});
+$("#test-ai").addEventListener("click", async () => {
+  $("#save-settings").click();
+  if (!aiOn()) { $("#settings-msg").textContent = "Add a key or a relay address first."; return; }
+  $("#settings-msg").textContent = "Testing…";
+  try {
+    const f = await aiExtract({ scanned: false, text: "Acme Couriers\nGSTIN 27AAAAA0000A1Z5\nInvoice No T-1 dated 01 Dec 2026\nPO-9999\nSubtotal Rs. 100\nGST Rs. 18\nTotal Rs. 118" });
+    $("#settings-msg").textContent = f.total_amount === 118 ? "The AI reader works." : "The AI reader replied, but the answer looked wrong.";
+  } catch (err) { $("#settings-msg").textContent = "It did not work: " + err.message; }
+});
+
+drawStages(); renderDashboard(); renderData(); renderBadge();
+window.invoiceDesk = { runInvoice, state: () => state };   // handy for testing
+</script>
+</body>
+</html>
