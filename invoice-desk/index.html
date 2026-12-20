@@ -445,17 +445,24 @@ async function aiExtract(doc) {
   const proxy = relayFor();
   const parts = [{ text: AI_PROMPT + (doc.scanned ? "\n\nThe invoice is the attached image." : "\n\nInvoice text:\n" + doc.text) }];
   if (doc.scanned) parts.push({ inline_data: { mime_type: "image/jpeg", data: doc.image } });
-  const body = { contents: [{ parts }], generationConfig: { temperature: 0, responseMimeType: "application/json" } };
-  let res;
-  if (proxy) {
-    res = await fetch(proxy, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ model, body }) });
-  } else {
-    res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
-      { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) });
-  }
-  if (!res.ok) throw new Error("AI reader returned " + res.status);
-  const data = await res.json();
-  if (data && data.error) throw new Error(typeof data.error === "string" ? data.error : (data.error.message || "the AI service reported an error"));
+  const send = async (light) => {
+    const generationConfig = { temperature: 0, responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "low" } } };
+    if (light) generationConfig.thinkingConfig = { thinkingLevel: "low" };      // light reasoning: reading fields does not need deep thought
+    const body = { contents: [{ parts }], generationConfig };
+    const res = proxy
+      ? await fetch(proxy, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ model, body }) })
+      : await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+          { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) });
+    let data = null; try { data = await res.json(); } catch (e) { /* no JSON body */ }
+    if (!res.ok || (data && data.error)) {
+      const msg = data && data.error ? (typeof data.error === "string" ? data.error : (data.error.message || "the AI service reported an error")) : "AI reader returned " + res.status;
+      const err = new Error(msg); err.badRequest = res.status === 400 || /thinking|invalid|unknown name|not supported/i.test(msg); throw err;
+    }
+    return data;
+  };
+  let data;
+  try { data = await send(true); }
+  catch (err) { if (!err.badRequest) throw err; data = await send(false); }   // an older model may not accept the setting
   const raw = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
     ? data.candidates[0].content.parts.map(p => p.text || "").join("") : "";
   const f = JSON.parse(raw.replace(/```json|```/g, "").trim());
@@ -650,17 +657,19 @@ async function runInvoice(name, bytes) {
     setStage(0, "running", "Opening the PDF");
     const doc = await readPdf(bytes);
     previews[run.id] = doc.image; showSheet(doc.image, name);
-    await sleep(350);
+    await sleep(150);
     setStage(0, "ok", doc.scanned ? "No text in this PDF. It is a scan." : "Read " + doc.text.split("\n").length + " lines of text from " + doc.pages + " page" + (doc.pages > 1 ? "s" : "") + ".");
 
     setStage(1, "running", aiOn() ? "The AI reader is reading the invoice" : "The backup reader is reading the invoice");
     let fields = null;
+    const t0 = performance.now();
     if (aiOn()) {
       try { fields = await aiExtract(doc); run.reader = "AI reader"; }
       catch (err) { run.readerNote = "The AI reader failed (" + err.message + ")."; }
     }
     if (!fields && !doc.scanned) { fields = backupExtract(doc.text); run.reader = "Backup reader"; }
-    await sleep(350);
+    const took = ((performance.now() - t0) / 1000).toFixed(1);
+    await sleep(120);
     if (!fields) {
       run.reader = "Not read"; run.fields = { vendor_name: null }; run.decision = "HOLD";
       run.reasons = [(run.readerNote ? run.readerNote + " " : "") + "This is a scanned invoice, and the backup reader cannot read images."];
@@ -670,9 +679,9 @@ async function runInvoice(name, bytes) {
       setStage(7, "flag", "Held for a person to review.");
     } else {
       run.fields = fields;
-      setStage(1, "ok", run.reader + " found " + Object.values(fields).filter(v => v != null && v !== "").length + " fields." + (run.readerNote ? " " + run.readerNote : ""));
+      setStage(1, "ok", run.reader + " found " + Object.values(fields).filter(v => v != null && v !== "").length + " fields in " + took + " seconds." + (run.readerNote ? " " + run.readerNote : ""));
       const out = decide(fields, run);
-      for (const c of out.checks) { setStage(c.i, "running", "Checking"); await sleep(380); setStage(c.i, c.status, c.text); }
+      for (const c of out.checks) { setStage(c.i, "running", "Checking"); await sleep(200); setStage(c.i, c.status, c.text); }
       Object.assign(run, { decision: out.decision, reasons: out.reasons, next: out.next, email: out.email, checks: out.checks,
         vendorId: out.vendor ? out.vendor.id : null, po: out.po ? out.po.po : null, poHow: out.poHow, billNow: out.billNow });
       if (out.decision === "APPROVE" && out.po) out.po.billed += out.billNow;
@@ -772,7 +781,7 @@ $("#samples").addEventListener("click", async e => {
 function resetAll() { state.runs = []; state.pos = freshPOs(); save(); $("#detail").innerHTML = ""; $("#result").innerHTML = ""; drawStages(); showSheet(""); renderAll(); }
 $("#run-all").addEventListener("click", async () => {
   if (busy) return; resetAll();
-  for (const [file] of SAMPLES) { try { await runSample(file); await sleep(900); } catch (err) { break; } }
+  for (const [file] of SAMPLES) { try { await runSample(file); await sleep(700); } catch (err) { break; } }
 });
 async function takeFile(file) { if (file && !busy) await runInvoice(file.name, new Uint8Array(await file.arrayBuffer())); }
 $("#file").addEventListener("change", e => { takeFile(e.target.files[0]); e.target.value = ""; });
