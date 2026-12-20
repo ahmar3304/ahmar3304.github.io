@@ -446,7 +446,7 @@ async function aiExtract(doc) {
   const parts = [{ text: AI_PROMPT + (doc.scanned ? "\n\nThe invoice is the attached image." : "\n\nInvoice text:\n" + doc.text) }];
   if (doc.scanned) parts.push({ inline_data: { mime_type: "image/jpeg", data: doc.image } });
   const send = async (light) => {
-    const generationConfig = { temperature: 0, responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "low" } } };
+    const generationConfig = { temperature: 0, responseMimeType: "application/json" };
     if (light) generationConfig.thinkingConfig = { thinkingLevel: "low" };      // light reasoning: reading fields does not need deep thought
     const body = { contents: [{ parts }], generationConfig };
     const res = proxy
